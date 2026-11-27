@@ -1,5 +1,6 @@
 import json
 import subprocess
+from typing import Any
 
 
 def run_command(cmd: list[str], *, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -56,6 +57,7 @@ def ensure_connected(
     return None
 
 
-def nb_read(notebook_name: str) -> subprocess.CompletedProcess[str]:
-    """Read notebook content using `nb read`."""
-    return run_command(["nb", "read", notebook_name])
+def nb_read_json(notebook_name: str) -> dict[str, Any]:
+    """Read notebook content as parsed JSON using `nb read --json`."""
+    result = run_command(["nb", "read", "--json", notebook_name])
+    return json.loads(result.stdout)

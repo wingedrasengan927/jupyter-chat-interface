@@ -1,19 +1,13 @@
-import json
 from typing import Any
 
-CELL_HEADER_PREFIX = "@@cell "
 
+def parse_active_cell(nb_content: dict[str, Any], cell_id: str | None) -> tuple[int, dict[str, Any]]:
+    """Return (index, metadata) for the cell matching `cell_id` from `nb read --json` output."""
+    if cell_id is None:
+        raise LookupError("Active cell id is None.")
 
-def parse_active_cell(nb_output: str, cell_id: str) -> tuple[int, dict[str, Any]]:
-    """Parse `nb read` output and return (index, metadata) for the cell matching `cell_id`."""
-    for line in nb_output.splitlines():
-        if not line.startswith(CELL_HEADER_PREFIX):
-            continue
-        try:
-            header = json.loads(line[len(CELL_HEADER_PREFIX):])
-        except json.JSONDecodeError:
-            continue
-        if header.get("id") == cell_id:
-            return header["index"], header.get("metadata", {})
+    for idx, cell in enumerate(nb_content.get("cells", [])):
+        if cell.get("id") == cell_id:
+            return cell.get("index", idx), cell.get("metadata") or {}
 
-    raise LookupError(f"Cell with id {cell_id!r} not found in nb read output.")
+    raise LookupError(f"Cell with id {cell_id!r} not found in notebook content.")
