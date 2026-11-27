@@ -1,4 +1,7 @@
+import re
 from typing import Any
+
+ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def parse_active_cell(nb_content: dict[str, Any], cell_id: str | None) -> tuple[int, dict[str, Any]]:
@@ -33,3 +36,65 @@ def remove_empty_cells(cells: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if source.strip():
             filtered_cells.append(cell)
     return filtered_cells
+
+
+def format_cells(cells: list[dict[str, Any]]) -> str:
+    """Format filtered cells into a single prompt string."""
+    sections: list[str] = []
+    for cell in cells:
+        source = "".join(cell.get("source", []))
+        metadata = cell.get("metadata") or {}
+        cell_type = cell.get("cell_type")
+
+        if metadata.get("agent_out") is True:
+            sections.append(f"agent_output:\n{source}")
+        elif cell_type == "markdown":
+            sections.append(f"user_input:\n{source}")
+        elif cell_type == "code":
+            cleaned_lines: list[str] = []
+            for line in source.splitlines():
+                # remove line that loads the plugin
+                if line.strip() == "%load_ext jupyter_chat_interface":
+                    continue
+                cleaned_lines.append(line)
+
+            cleaned_source = "\n".join(cleaned_lines).strip()
+            if not cleaned_source:
+                continue
+
+            code_lines = cleaned_source.splitlines()
+            if code_lines[0].strip().startswith("%%agy"):
+                prompt = "\n".join(code_lines[1:]).strip()
+                if prompt:
+                    sections.append(f"user_prompt:\n{prompt}")
+                continue
+
+            sections.append(f"user_input_code:\n{cleaned_source}")
+
+            output_parts: list[str] = []
+            for output in cell.get("outputs", []):
+                output_type = output.get("output_type")
+
+                if output_type == "stream":
+                    text = "".join(output.get("text", [])).rstrip("\n")
+                    if text:
+                        output_parts.append(text)
+                elif output_type == "execute_result":
+                    text_plain = output.get("data", {}).get("text/plain")
+                    if text_plain:
+                        output_parts.append("".join(text_plain).rstrip("\n"))
+                elif output_type == "error":
+                    traceback = output.get("traceback", [])
+                    if traceback:
+                        clean_tb = ANSI_ESCAPE_RE.sub("", "\n".join(traceback))
+                        output_parts.append(clean_tb)
+                    else:
+                        ename = output.get("ename", "")
+                        evalue = output.get("evalue", "")
+                        output_parts.append(f"{ename}: {evalue}".strip(": "))
+
+            if output_parts:
+                output_text = "\n".join(output_parts)
+                sections.append(f"code_output:\n{output_text}")
+
+    return "\n\n".join(sections)

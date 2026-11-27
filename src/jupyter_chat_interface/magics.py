@@ -1,6 +1,11 @@
 from IPython.core.magic import Magics, cell_magic, magics_class
 
-from .parser import parse_active_cell
+from .parser import (
+    format_cells,
+    parse_active_cell,
+    remove_empty_cells,
+    remove_unwanted_cells,
+)
 from .runner import nb_connect, nb_read_json
 from .session import get_active_cell_id, get_current_session
 from .validation import validate_active_cell
@@ -18,8 +23,11 @@ class ChatMagics(Magics):
 
         cell_index, cell_metadata = parse_active_cell(nb_content, cell_id)
         validate_active_cell(cell_metadata)
-        print(f"Cell Index: {cell_index}")
-        print(f"Cell Metadata: {cell_metadata}")
+
+        cells = remove_unwanted_cells(nb_content, cell_index)
+        cells = remove_empty_cells(cells)
+        formatted = format_cells(cells)
+        print(formatted)
 
 
 def load_ipython_extension(ipython):
