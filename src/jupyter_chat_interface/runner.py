@@ -24,11 +24,15 @@ def is_connected(server_url: str | None = None) -> bool:
     if status.returncode != 0:
         return False
 
+    try:
+        data = json.loads(status.stdout)
+    except json.JSONDecodeError:
+        return False
+
+    if not isinstance(data, dict):
+        return False
+
     if server_url is not None:
-        try:
-            data = json.loads(status.stdout)
-        except json.JSONDecodeError:
-            return False
         if (data.get("server_url") or "").rstrip("/") != server_url.rstrip("/"):
             return False
 
