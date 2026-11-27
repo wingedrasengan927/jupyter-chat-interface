@@ -1,0 +1,101 @@
+{
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "id": "88cd463a-1a38-4d5b-9cc0-23f96bf88440",
+      "index": 0,
+      "metadata": {
+        "hidden": true
+      },
+      "source": [
+        "## Playground"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 1,
+      "id": "2646052e-2741-48f3-ba96-ffd06b8b0b80",
+      "index": 1,
+      "metadata": {
+        "trusted": true
+      },
+      "outputs": [],
+      "source": [
+        "import math"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 2,
+      "id": "444c815c-5208-4d77-958b-5132b8e3d2c8",
+      "index": 2,
+      "metadata": {
+        "trusted": true
+      },
+      "outputs": [
+        {
+          "data": {
+            "text/plain": [
+              "3.321928094887362"
+            ]
+          },
+          "execution_count": 2,
+          "metadata": {},
+          "output_type": "execute_result"
+        }
+      ],
+      "source": [
+        "x = 10\nmath.log2(10)"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "id": "39ff3bed-c73d-41fc-800d-4a7bbc03f179",
+      "index": 3,
+      "metadata": {},
+      "source": [
+        "Wow!"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 3,
+      "id": "90567857-69a6-40c5-9893-cb10a3db30f7",
+      "index": 4,
+      "metadata": {
+        "hidden": true,
+        "trusted": true
+      },
+      "outputs": [],
+      "source": [
+        "%load_ext jupyter_chat_interface"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "id": "473a6067-fb1d-4861-9291-fa1f2c855990",
+      "index": 5,
+      "metadata": {
+        "trusted": true
+      },
+      "outputs": [],
+      "source": [
+        ""
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "id": "3979ed40-05ce-4867-a01c-57d4d5bd9672",
+      "index": 6,
+      "metadata": {
+        "trusted": true
+      },
+      "outputs": [],
+      "source": [
+        ""
+      ]
+    }
+  ]
+}
