@@ -1,7 +1,7 @@
 from IPython.core.magic import Magics, cell_magic, magics_class
 
 from .parser import parse_active_cell
-from .runner import ensure_connected, nb_read_json
+from .runner import nb_connect, nb_read_json
 from .session import get_active_cell_id, get_current_session
 from .validation import validate_active_cell
 
@@ -13,7 +13,7 @@ class ChatMagics(Magics):
         cell_id = get_active_cell_id(self.shell)
         session = get_current_session()
 
-        ensure_connected(session.server_url, session.token)
+        nb_connect(session.server_url, session.token)
         nb_content = nb_read_json(session.notebook_name)
 
         cell_index, cell_metadata = parse_active_cell(nb_content, cell_id)
