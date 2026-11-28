@@ -22,11 +22,11 @@ def parse_active_cell(nb_content: dict[str, Any], cell_id: str | None) -> tuple[
 def remove_unwanted_cells(
     nb_content: dict[str, Any], active_cell_index: int
 ) -> list[dict[str, Any]]:
-    """Return non-hidden cells before `active_cell_index`."""
+    """Return non-hidden cells up to and including `active_cell_index`."""
     filtered_cells: list[dict[str, Any]] = []
     for cell in nb_content.get("cells", []):
         metadata = cell.get("metadata") or {}
-        if cell["index"] < active_cell_index and metadata.get("hidden") is not True:
+        if cell["index"] <= active_cell_index and metadata.get("hidden") is not True:
             filtered_cells.append(cell)
     return filtered_cells
 
