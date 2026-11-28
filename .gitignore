@@ -8,3 +8,6 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Temporary extracted notebook images
+.jupyter_chat_interface_temp/

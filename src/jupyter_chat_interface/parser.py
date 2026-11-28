@@ -1,5 +1,8 @@
+from pathlib import Path
 import re
 from typing import Any
+
+from .helpers import prepare_image_dir, save_output_images
 
 ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*m")
 
@@ -38,8 +41,11 @@ def remove_empty_cells(cells: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return filtered_cells
 
 
-def format_cells(cells: list[dict[str, Any]]) -> str:
+def format_cells(cells: list[dict[str, Any]], image_dir: Path | None = None) -> str:
     """Format filtered cells into a single prompt string."""
+    if image_dir is not None:
+        prepare_image_dir(image_dir)
+
     sections: list[str] = []
     for cell in cells:
         source = "".join(cell.get("source", []))
@@ -72,6 +78,7 @@ def format_cells(cells: list[dict[str, Any]]) -> str:
             sections.append(f"user_input_code:\n{cleaned_source}")
 
             output_parts: list[str] = []
+            img_paths: list[str] = []
             for output in cell.get("outputs", []):
                 output_type = output.get("output_type")
 
@@ -83,6 +90,13 @@ def format_cells(cells: list[dict[str, Any]]) -> str:
                     text_plain = output.get("data", {}).get("text/plain")
                     if text_plain:
                         output_parts.append("".join(text_plain).rstrip("\n"))
+                    if image_dir is not None:
+                        for path in save_output_images(output, image_dir):
+                            img_paths.append(str(path))
+                elif output_type == "display_data":
+                    if image_dir is not None:
+                        for path in save_output_images(output, image_dir):
+                            img_paths.append(str(path))
                 elif output_type == "error":
                     traceback = output.get("traceback", [])
                     if traceback:
@@ -96,5 +110,9 @@ def format_cells(cells: list[dict[str, Any]]) -> str:
             if output_parts:
                 output_text = "\n".join(output_parts)
                 sections.append(f"code_output:\n{output_text}")
+
+            if img_paths:
+                img_text = "\n".join(img_paths)
+                sections.append(f"img_output_path:\n{img_text}")
 
     return "\n\n".join(sections)

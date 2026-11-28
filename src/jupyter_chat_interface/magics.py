@@ -26,7 +26,8 @@ class ChatMagics(Magics):
 
         cells = remove_unwanted_cells(nb_content, cell_index)
         cells = remove_empty_cells(cells)
-        formatted = format_cells(cells)
+        image_dir = session.notebook_path.parent / ".jupyter_chat_interface_temp"
+        formatted = format_cells(cells, image_dir=image_dir)
         print(formatted)
 
 
