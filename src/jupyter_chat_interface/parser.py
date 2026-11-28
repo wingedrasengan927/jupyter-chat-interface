@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from .helpers import prepare_image_dir, save_output_images
+from .helpers import prepare_image_dir, resolve_markdown_attachments, save_output_images
 
 ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*m")
 
@@ -51,6 +51,10 @@ def format_cells(cells: list[dict[str, Any]], image_dir: Path | None = None) -> 
         source = "".join(cell.get("source", []))
         metadata = cell.get("metadata") or {}
         cell_type = cell.get("cell_type")
+
+        attachments = cell.get("attachments")
+        if attachments and image_dir is not None:
+            source = resolve_markdown_attachments(source, attachments, image_dir)
 
         if metadata.get("agent_out") is True:
             sections.append(f"agent_output:\n{source}")

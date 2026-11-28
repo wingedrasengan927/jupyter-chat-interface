@@ -38,3 +38,34 @@ def save_output_images(output: dict[str, Any], image_dir: Path) -> list[Path]:
         saved_paths.append(image_path)
 
     return saved_paths
+
+
+def resolve_markdown_attachments(
+    source: str, attachments: dict[str, Any], image_dir: Path
+) -> str:
+    """Save PNG/JPEG markdown attachments to `image_dir` and replace `attachment:<name>` refs with file paths."""
+    updated_source = source
+    for attachment_name, mime_bundle in attachments.items():
+        ref = f"attachment:{attachment_name}"
+        if ref not in updated_source:
+            continue
+
+        for mime, ext in IMAGE_MIME_EXTENSIONS.items():
+            encoded = mime_bundle.get(mime)
+            if not encoded:
+                continue
+
+            if isinstance(encoded, list):
+                encoded = "".join(encoded)
+
+            image_bytes = base64.b64decode(encoded)
+            safe_name = Path(attachment_name).name
+            if not Path(safe_name).suffix:
+                safe_name = f"{safe_name}.{ext}"
+
+            image_path = image_dir / safe_name
+            image_path.write_bytes(image_bytes)
+            updated_source = updated_source.replace(ref, str(image_path))
+            break
+
+    return updated_source
