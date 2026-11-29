@@ -8,11 +8,11 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
-    "jupyter-agent-out-cell",
-    "jupyter-cell-hide-toggle",
+    "jupyter-agent-out-cell @ https://github.com/wingedrasengan927/jupyter-agent-out-cell/releases/download/v0.1.0/jupyter_agent_out_cell-0.1.0-py3-none-any.whl",
+    "jupyter-cell-hide-toggle @ https://github.com/wingedrasengan927/jupyter-cell-hide-toggle/releases/download/v0.1.0/jupyter_cell_hide_toggle-0.1.0-py3-none-any.whl",
     "jupyter-collaboration>=5.0.4",
     "jupyterlab>=4.6.6",
-    "jupyterlab-sample-theme",
+    "jupyterlab-sample-theme @ https://github.com/wingedrasengan927/jupyterlab-sample-theme/releases/download/v0.1.0/jupyterlab_sample_theme-0.1.0-py3-none-any.whl",
 ]
 
 [project.scripts]
@@ -21,8 +21,3 @@ jupyter-chat-interface = "jupyter_chat_interface:main"
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
 build-backend = "uv_build"
-
-[tool.uv.sources]
-jupyterlab-sample-theme = { url = "https://github.com/wingedrasengan927/jupyterlab-sample-theme/releases/download/v0.1.0/jupyterlab_sample_theme-0.1.0-py3-none-any.whl" }
-jupyter-agent-out-cell = { url = "https://github.com/wingedrasengan927/jupyter-agent-out-cell/releases/download/v0.1.0/jupyter_agent_out_cell-0.1.0-py3-none-any.whl" }
-jupyter-cell-hide-toggle = { url = "https://github.com/wingedrasengan927/jupyter-cell-hide-toggle/releases/download/v0.1.0/jupyter_cell_hide_toggle-0.1.0-py3-none-any.whl" }
