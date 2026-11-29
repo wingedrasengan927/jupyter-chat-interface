@@ -6,7 +6,7 @@ from .parser import (
     remove_empty_cells,
     remove_unwanted_cells,
 )
-from .runner import nb_connect, nb_read_json
+from .runner import nb_add_agent_out_cell, nb_connect, nb_read_json, run_agy
 from .session import get_active_cell_id, get_current_session
 from .validation import validate_active_cell
 
@@ -26,9 +26,15 @@ class ChatMagics(Magics):
 
         cells = remove_unwanted_cells(nb_content, cell_index)
         cells = remove_empty_cells(cells)
-        image_dir = session.notebook_path.parent / ".jupyter_chat_interface_temp"
+        cwd = session.notebook_path.parent
+        image_dir = cwd / ".jupyter_chat_interface_temp"
         formatted = format_cells(cells, image_dir=image_dir)
-        print(formatted)
+        response = run_agy(formatted, cwd=cwd)
+        nb_add_agent_out_cell(
+            session.notebook_name,
+            response.rstrip("\n"),
+            after=cell_id,
+        )
 
 
 def load_ipython_extension(ipython):
