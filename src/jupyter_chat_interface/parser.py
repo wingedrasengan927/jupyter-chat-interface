@@ -32,15 +32,44 @@ def get_next_agent_out_cell_id(
     return None
 
 
+def is_prompt_cell(cell: dict[str, Any]) -> bool:
+    """Return True if the cell is a code cell invoking the `%%agy` magic."""
+    if cell.get("cell_type") != "code":
+        return False
+    source = "".join(cell.get("source", [])).strip()
+    if not source:
+        return False
+    return source.splitlines()[0].strip().startswith("%%agy")
+
+
 def remove_unwanted_cells(
     nb_content: dict[str, Any], active_cell_index: int
 ) -> list[dict[str, Any]]:
-    """Return non-hidden cells up to and including `active_cell_index`."""
+    """Return non-hidden cells up to and including `active_cell_index`.
+
+    If a hidden cell is a `%%agy` prompt cell, an `agent_out` cell directly
+    below it is also excluded.
+    """
     filtered_cells: list[dict[str, Any]] = []
+    skip_next_agent_out = False
+
     for cell in nb_content.get("cells", []):
+        if cell["index"] > active_cell_index:
+            break
+
         metadata = cell.get("metadata") or {}
-        if cell["index"] <= active_cell_index and metadata.get("hidden") is not True:
-            filtered_cells.append(cell)
+        if skip_next_agent_out:
+            skip_next_agent_out = False
+            if metadata.get("agent_out") is True:
+                continue
+
+        if metadata.get("hidden") is True:
+            if is_prompt_cell(cell):
+                skip_next_agent_out = True
+            continue
+
+        filtered_cells.append(cell)
+
     return filtered_cells
 
 
