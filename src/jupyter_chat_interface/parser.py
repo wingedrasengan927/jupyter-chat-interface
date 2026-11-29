@@ -19,6 +19,19 @@ def parse_active_cell(nb_content: dict[str, Any], cell_id: str | None) -> tuple[
     raise LookupError(f"Cell with id {cell_id!r} not found in notebook content.")
 
 
+def get_next_agent_out_cell_id(
+    nb_content: dict[str, Any], active_cell_index: int
+) -> str | None:
+    """Return the cell ID directly below `active_cell_index` if it is an `agent_out` cell."""
+    for cell in nb_content.get("cells", []):
+        if cell.get("index") == active_cell_index + 1:
+            metadata = cell.get("metadata") or {}
+            if metadata.get("agent_out") is True:
+                return cell.get("id")
+            return None
+    return None
+
+
 def remove_unwanted_cells(
     nb_content: dict[str, Any], active_cell_index: int
 ) -> list[dict[str, Any]]:

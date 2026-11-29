@@ -58,6 +58,27 @@ def nb_add_agent_out_cell(
     return run_command(cmd, input=content)
 
 
+def nb_update_cell(
+    notebook_name: str,
+    cell_id: str,
+    content: str,
+) -> subprocess.CompletedProcess[str]:
+    """Update an existing cell's source content using `nb cell update`."""
+    return run_command(
+        [
+            "nb",
+            "cell",
+            "update",
+            notebook_name,
+            "--cell",
+            cell_id,
+            "-s",
+            "-",
+        ],
+        input=content,
+    )
+
+
 def run_agy(prompt: str, cwd: Path) -> str:
     """Run `agy -p=<prompt>` in a subprocess and return its stdout."""
     cmd = ["agy", f"-p={prompt}"]

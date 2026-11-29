@@ -2,11 +2,18 @@ from IPython.core.magic import Magics, cell_magic, magics_class
 
 from .parser import (
     format_cells,
+    get_next_agent_out_cell_id,
     parse_active_cell,
     remove_empty_cells,
     remove_unwanted_cells,
 )
-from .runner import nb_add_agent_out_cell, nb_connect, nb_read_json, run_agy
+from .runner import (
+    nb_add_agent_out_cell,
+    nb_connect,
+    nb_read_json,
+    nb_update_cell,
+    run_agy,
+)
 from .session import get_active_cell_id, get_current_session
 from .validation import validate_active_cell
 
@@ -30,11 +37,16 @@ class ChatMagics(Magics):
         image_dir = cwd / ".jupyter_chat_interface_temp"
         formatted = format_cells(cells, image_dir=image_dir)
         response = run_agy(formatted, cwd=cwd)
-        nb_add_agent_out_cell(
-            session.notebook_name,
-            response.rstrip("\n"),
-            after=cell_id,
-        )
+        output = response.rstrip("\n")
+        next_agent_out_id = get_next_agent_out_cell_id(nb_content, cell_index)
+        if next_agent_out_id is not None:
+            nb_update_cell(session.notebook_name, next_agent_out_id, output)
+        else:
+            nb_add_agent_out_cell(
+                session.notebook_name,
+                output,
+                after=cell_id,
+            )
 
 
 def load_ipython_extension(ipython):
