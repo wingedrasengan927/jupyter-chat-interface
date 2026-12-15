@@ -20,11 +20,13 @@ class ChatMagics(Magics):
         args = parse_argstring(self.agy, line)
         model = args.model
 
-        cmd = ["agy", "-p"]
-        if model:
-            cmd.extend(["--model", model])
+        def build_cmd(prompt):
+            cmd = ["agy", "-p", prompt]
+            if model:
+                cmd.extend(["--model", model])
+            return cmd, None
 
-        self.run_core_logic(cmd)
+        self.run_core_logic(build_cmd)
 
     @cell_magic
     @magic_arguments()
@@ -34,16 +36,18 @@ class ChatMagics(Magics):
         args = parse_argstring(self.codex, line)
         model = args.model
 
-        cmd = ["codex", "exec", "--ephemeral"]
-        if model:
-            cmd.extend(["--model", model])
+        def build_cmd(prompt):
+            cmd = ["codex", "exec", "--ephemeral"]
+            if model:
+                cmd.extend(["--model", model])
+            return cmd, prompt
 
-        self.run_core_logic(cmd)
+        self.run_core_logic(build_cmd)
 
     def pre_run_cell(self, info):
         self.active_cell_id = info.cell_id
 
-    def run_core_logic(self, cli_cmd):
+    def run_core_logic(self, build_cmd):
         # establish connection and fetch notebook name
         nb_path = connect_and_find_notebook_path(self.active_cell_id)
 
@@ -52,7 +56,8 @@ class ChatMagics(Magics):
         nb_content_parsed = parse_nb_content_json(nb_json_raw, self.active_cell_id)
 
         # run the content through the model
-        result = run_command(cli_cmd, input=nb_content_parsed)
+        cli_cmd, stdin = build_cmd(nb_content_parsed)
+        result = run_command(cli_cmd, input=stdin)
         if result.returncode != 0:
             raise RuntimeError(result.stderr or f"cli exited with code {result.returncode}")
 
