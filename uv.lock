@@ -835,9 +835,10 @@ wheels = [
 [[package]]
 name = "jupyter-agent-out-cell"
 version = "0.1.0"
-source = { url = "https://github.com/wingedrasengan927/jupyter-agent-out-cell/releases/download/v0.1.0/jupyter_agent_out_cell-0.1.0-py3-none-any.whl" }
+source = { registry = "https://test.pypi.org/simple/" }
+sdist = { url = "https://test-files.pythonhosted.org/packages/5e/63/2ee4f06700c74b441dd8bf561c3d688a38d6da42a6d677984cd45788ffbe/jupyter_agent_out_cell-0.1.0.tar.gz", hash = "sha256:3d6b2ec3dd8ef1888ea9994f2926f074dbfeed278438c4ea86b097d2988bce77", size = 187044, upload-time = "2026-12-15T14:22:42.902Z" }
 wheels = [
-    { url = "https://github.com/wingedrasengan927/jupyter-agent-out-cell/releases/download/v0.1.0/jupyter_agent_out_cell-0.1.0-py3-none-any.whl", hash = "sha256:f9fb5b6533a785f98be33ca391f8de3c01deb58d0ae308e0eaa4d51308f84fb1" },
+    { url = "https://test-files.pythonhosted.org/packages/4a/10/2a15256a934691fd7ec7c17d0e158609faab68ae71eb88fa40d185e8e723/jupyter_agent_out_cell-0.1.0-py3-none-any.whl", hash = "sha256:3ff4d06e5d28502af2137f492c413e12d873305fb2fb468328e99c975f89a4d2", size = 25195, upload-time = "2026-12-15T14:22:40.564Z" },
 ]
 
 [[package]]
@@ -857,9 +858,10 @@ wheels = [
 [[package]]
 name = "jupyter-cell-hide-toggle"
 version = "0.1.0"
-source = { url = "https://github.com/wingedrasengan927/jupyter-cell-hide-toggle/releases/download/v0.1.0/jupyter_cell_hide_toggle-0.1.0-py3-none-any.whl" }
+source = { registry = "https://test.pypi.org/simple/" }
+sdist = { url = "https://test-files.pythonhosted.org/packages/f8/f7/5ba20c34c601b1aa1a40ce17678dc53e92da7985642070e8581ba2c5129c/jupyter_cell_hide_toggle-0.1.0.tar.gz", hash = "sha256:76fc6f52c7aa4abb1673aa35234e61b4c725d14019c4d80104d062864ffc515c", size = 165475, upload-time = "2026-12-15T14:26:11.444Z" }
 wheels = [
-    { url = "https://github.com/wingedrasengan927/jupyter-cell-hide-toggle/releases/download/v0.1.0/jupyter_cell_hide_toggle-0.1.0-py3-none-any.whl", hash = "sha256:e4eef8b8c34e28f464b1bfa57b0889258ec06c201cce38e1a8df05d1f0158a55" },
+    { url = "https://test-files.pythonhosted.org/packages/9a/30/020f9b14bab9bd366b4967d00e35df9b9665bc76af60d906251c35d4c31e/jupyter_cell_hide_toggle-0.1.0-py3-none-any.whl", hash = "sha256:fd41e5c258b1a9601add161f733335c1dce6c825450b5038bfd2df96e0c9f8fc", size = 30972, upload-time = "2026-12-15T14:26:09.072Z" },
 ]
 
 [[package]]
@@ -876,11 +878,11 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "jupyter-agent-out-cell", url = "https://github.com/wingedrasengan927/jupyter-agent-out-cell/releases/download/v0.1.0/jupyter_agent_out_cell-0.1.0-py3-none-any.whl" },
-    { name = "jupyter-cell-hide-toggle", url = "https://github.com/wingedrasengan927/jupyter-cell-hide-toggle/releases/download/v0.1.0/jupyter_cell_hide_toggle-0.1.0-py3-none-any.whl" },
+    { name = "jupyter-agent-out-cell", specifier = ">=0.1.0", index = "https://test.pypi.org/simple/" },
+    { name = "jupyter-cell-hide-toggle", specifier = ">=0.1.0", index = "https://test.pypi.org/simple/" },
     { name = "jupyter-collaboration", specifier = ">=5.0.4" },
     { name = "jupyterlab", specifier = ">=4.6.6" },
-    { name = "jupyterlab-sample-theme", url = "https://github.com/wingedrasengan927/jupyterlab-sample-theme/releases/download/v0.1.0/jupyterlab_sample_theme-0.1.0-py3-none-any.whl" },
+    { name = "jupyterlab-sample-theme", specifier = ">=0.1.0", index = "https://test.pypi.org/simple/" },
 ]
 
 [[package]]
@@ -1156,9 +1158,10 @@ wheels = [
 [[package]]
 name = "jupyterlab-sample-theme"
 version = "0.1.0"
-source = { url = "https://github.com/wingedrasengan927/jupyterlab-sample-theme/releases/download/v0.1.0/jupyterlab_sample_theme-0.1.0-py3-none-any.whl" }
+source = { registry = "https://test.pypi.org/simple/" }
+sdist = { url = "https://test-files.pythonhosted.org/packages/e7/4c/a5ac8dc6adea9eb4fcb5ed50a581ebb4e3eb3109a9ca6b67dbc19856e50e/jupyterlab_sample_theme-0.1.0.tar.gz", hash = "sha256:5dec73c348e75858b7e532fc12b489ef87faceacc0c3e70a0de918733328e304", size = 1030288, upload-time = "2026-12-15T14:18:47.823Z" }
 wheels = [
-    { url = "https://github.com/wingedrasengan927/jupyterlab-sample-theme/releases/download/v0.1.0/jupyterlab_sample_theme-0.1.0-py3-none-any.whl", hash = "sha256:b1485b44770eea4e676a780e6ce69509619c5ad00435002311cdec5d6c39aaac" },
+    { url = "https://test-files.pythonhosted.org/packages/3c/8f/0c83db4296da56952eccebaf7d942596c77f3329d3003a3f7d63bdb8eaf5/jupyterlab_sample_theme-0.1.0-py3-none-any.whl", hash = "sha256:ae8c42882e87fd037cc16a05b0f95369c01d5b609f3b92d4c1a278a73e08ac49", size = 976111, upload-time = "2026-12-15T14:18:44.411Z" },
 ]
 
 [[package]]
