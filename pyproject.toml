@@ -1,6 +1,6 @@
 [project]
 name = "jupyter-chat-interface"
-version = "0.3.3"
+version = "0.3.4"
 description = "A powerful chat interface to interact with your favourite agent"
 readme = "README.md"
 authors = [

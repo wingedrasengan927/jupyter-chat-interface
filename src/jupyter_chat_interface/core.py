@@ -21,15 +21,19 @@ class ChatMagics(Magics):
     @cell_magic
     @magic_arguments()
     @argument("-m", "--model", default=None, help="An optional argument to select the model")
+    @argument("-e", "--effort", default=None, help="An optional argument to select the reasoning effort")
     def agy(self, line, cell):
         "run antigravity in headless mode with parsed content as input"
         args = parse_argstring(self.agy, line)
         model = args.model
+        effort = args.effort
 
         def build_cmd(prompt):
             cmd = ["agy", "-p", prompt]
             if model:
                 cmd.extend(["--model", model])
+            if effort:
+                cmd.extend(["--effort", effort])
             return cmd, None
 
         self.run_core_logic(build_cmd)
@@ -37,15 +41,19 @@ class ChatMagics(Magics):
     @cell_magic
     @magic_arguments()
     @argument("-m", "--model", default=None, help="An optional argument to select the model")
+    @argument("-e", "--effort", default=None, help="An optional argument to select the reasoning effort")
     def codex(self, line, cell):
         "run codex cli in headless mode (using exec) with parsed content as input"
         args = parse_argstring(self.codex, line)
         model = args.model
+        effort = args.effort
 
         def build_cmd(prompt):
             cmd = ["codex", "exec", "--ephemeral", "--skip-git-repo-check"]
             if model:
                 cmd.extend(["--model", model])
+            if effort:
+                cmd.extend(["-c", f"model_reasoning_effort={effort}"])
             return cmd, prompt
 
         self.run_core_logic(build_cmd)
