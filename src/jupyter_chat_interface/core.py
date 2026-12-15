@@ -43,7 +43,7 @@ class ChatMagics(Magics):
         model = args.model
 
         def build_cmd(prompt):
-            cmd = ["codex", "exec", "--ephemeral"]
+            cmd = ["codex", "exec", "--ephemeral", "--skip-git-repo-check"]
             if model:
                 cmd.extend(["--model", model])
             return cmd, prompt
