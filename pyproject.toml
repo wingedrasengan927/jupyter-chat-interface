@@ -1,13 +1,14 @@
 [project]
 name = "jupyter-chat-interface"
-version = "0.1.0"
+version = "0.2.0"
 description = "A powerful chat interface to interact with your favourite agent"
 readme = "README.md"
 authors = [
     { name = "wingedrasengan927", email = "ms.neerajkrishna@gmail.com" }
 ]
-requires-python = ">=3.14"
+requires-python = ">=3.10"
 dependencies = [
+    "ipylab>=1.1.0",
     "jupyter-agent-out-cell @ https://github.com/wingedrasengan927/jupyter-agent-out-cell/releases/download/v0.1.0/jupyter_agent_out_cell-0.1.0-py3-none-any.whl",
     "jupyter-cell-hide-toggle @ https://github.com/wingedrasengan927/jupyter-cell-hide-toggle/releases/download/v0.1.0/jupyter_cell_hide_toggle-0.1.0-py3-none-any.whl",
     "jupyter-collaboration>=5.0.4",

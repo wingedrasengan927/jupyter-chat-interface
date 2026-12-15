@@ -1,164 +1,175 @@
+import base64
 from pathlib import Path
 import re
-from typing import Any
+import uuid
+import shutil
 
-from .helpers import prepare_image_dir, resolve_markdown_attachments, save_output_images
+SUPPORTED_MIME_TYPES = {"image/png", "image/jpeg"}
+IMG_DIR_NAME = ".jp_chat_media"
+PROMPT_MAGICS = ("%%agy", "%%codex")
 
-ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*m")
+def parse_nb_content_json(content_json, active_cell_id, include_traceback=False):
+    img_dir = Path(IMG_DIR_NAME)
 
+    # clear previous media
+    if img_dir.is_dir():
+        shutil.rmtree(img_dir)
 
-def parse_active_cell(nb_content: dict[str, Any], cell_id: str | None) -> tuple[int, dict[str, Any]]:
-    """Return (index, metadata) for the cell matching `cell_id` from `nb read --json` output."""
-    if cell_id is None:
-        raise LookupError("Active cell id is None.")
+    img_dir.mkdir(parents=True)
 
-    for cell in nb_content.get("cells", []):
-        if cell.get("id") == cell_id:
-            return cell["index"], cell.get("metadata") or {}
-
-    raise LookupError(f"Cell with id {cell_id!r} not found in notebook content.")
-
-
-def get_next_agent_out_cell_id(
-    nb_content: dict[str, Any], active_cell_index: int
-) -> str | None:
-    """Return the cell ID directly below `active_cell_index` if it is an `agent_out` cell."""
-    for cell in nb_content.get("cells", []):
-        if cell.get("index") == active_cell_index + 1:
-            metadata = cell.get("metadata") or {}
-            if metadata.get("agent_out") is True:
-                return cell.get("id")
-            return None
-    return None
-
-
-def is_prompt_cell(cell: dict[str, Any]) -> bool:
-    """Return True if the cell is a code cell invoking the `%%agy` magic."""
-    if cell.get("cell_type") != "code":
-        return False
-    source = "".join(cell.get("source", [])).strip()
-    if not source:
-        return False
-    return source.splitlines()[0].strip().startswith("%%agy")
-
-
-def remove_unwanted_cells(
-    nb_content: dict[str, Any], active_cell_index: int
-) -> list[dict[str, Any]]:
-    """Return non-hidden cells up to and including `active_cell_index`.
-
-    If a hidden cell is a `%%agy` prompt cell, an `agent_out` cell directly
-    below it is also excluded.
-    """
-    filtered_cells: list[dict[str, Any]] = []
+    content = []
     skip_next_agent_out = False
+    reached_active_cell = False
+    for cell in content_json["cells"]:
+        # only run until and including the active cell
+        if reached_active_cell: break
 
-    for cell in nb_content.get("cells", []):
-        if cell["index"] > active_cell_index:
-            break
+        # every cell is guaranteed to have a cell type and a cell id
+        cell_type = cell["cell_type"]
+        cell_id = cell["id"]
 
-        metadata = cell.get("metadata") or {}
-        if skip_next_agent_out:
-            skip_next_agent_out = False
-            if metadata.get("agent_out") is True:
-                continue
+        if cell_id == active_cell_id: reached_active_cell = True
 
-        if metadata.get("hidden") is True:
-            if is_prompt_cell(cell):
-                skip_next_agent_out = True
+        # check if hidden
+        metadata = cell.get("metadata", {})
+        hidden = metadata.get("hidden", False)
+
+        # throw error if active cell is hidden
+        if hidden and reached_active_cell:
+            raise ValueError("Active cell cannot be hidden")
+
+        # if a prompt cell is hidden, exclude the corresponding output as well
+        is_prompt = cell_type == "code" and is_prompt_cell(cell)
+        if is_prompt: skip_next_agent_out = bool(hidden)
+
+        # exclude hidden cells
+        if hidden: continue
+
+        if cell_type == "markdown":
+            is_agent_out = metadata.get("agent_out", False)
+            if is_agent_out and skip_next_agent_out: continue
+
+            cell_content = parse_markdown_cell(cell, img_dir)
+        elif cell_type == "code":
+            cell_content = parse_prompt_cell(cell) if is_prompt else parse_code_cell(cell, img_dir, include_traceback)
+        else:
             continue
 
-        filtered_cells.append(cell)
+        if cell_content: content.append(cell_content)
 
-    return filtered_cells
+    return "\n\n".join(content)
 
+def parse_markdown_cell(cell, img_dir):
+    metadata = cell.get("metadata", {})
 
-def remove_empty_cells(cells: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Return cells whose `source` is not empty."""
-    filtered_cells: list[dict[str, Any]] = []
-    for cell in cells:
-        source = "".join(cell.get("source", []))
-        if source.strip():
-            filtered_cells.append(cell)
-    return filtered_cells
+    # get md cell type
+    md_cell_type = "user_input"
+    if metadata.get("agent_out", False):
+        md_cell_type = "agent_out"
 
+    # parse text
+    md_content = "".join(cell["source"])
 
-def format_cells(cells: list[dict[str, Any]], image_dir: Path | None = None) -> str:
-    """Format filtered cells into a single prompt string."""
-    if image_dir is not None:
-        prepare_image_dir(image_dir)
+    # parse images
+    for attach_name, attach_content in cell.get("attachments", {}).items():
+        # attach_content is a dict with a single key-value pair
+        # it has the following format: {mime_type: raw_data}
+        mime_type, raw_data = next(iter(attach_content.items()))
+        if mime_type not in SUPPORTED_MIME_TYPES:
+            continue
 
-    sections: list[str] = []
-    for cell in cells:
-        source = "".join(cell.get("source", []))
-        metadata = cell.get("metadata") or {}
-        cell_type = cell.get("cell_type")
+        # write image to img_dir
+        file_path = img_dir / attach_name
+        file_path_resolved = save_image(raw_data, file_path)
 
-        attachments = cell.get("attachments")
-        if attachments and image_dir is not None:
-            source = resolve_markdown_attachments(source, attachments, image_dir)
+        md_content = md_content.replace(f"attachment:{attach_name}", str(file_path_resolved))
 
-        if metadata.get("agent_out") is True:
-            sections.append(f"agent_output:\n{source}")
-        elif cell_type == "markdown":
-            sections.append(f"user_input:\n{source}")
-        elif cell_type == "code":
-            cleaned_lines: list[str] = []
-            for line in source.splitlines():
-                # remove line that loads the plugin
-                if line.strip() == "%load_ext jupyter_chat_interface":
-                    continue
-                cleaned_lines.append(line)
+    return f"{md_cell_type}:\n{md_content}" if len(md_content.strip()) > 0 else ""
 
-            cleaned_source = "\n".join(cleaned_lines).strip()
-            if not cleaned_source:
-                continue
+def parse_code_cell(cell, img_dir, include_traceback = False):
+    user_code_input = "".join(cell["source"])
+    if len(user_code_input.strip()) == 0:
+        return ""
 
-            code_lines = cleaned_source.splitlines()
-            if code_lines[0].strip().startswith("%%agy"):
-                prompt = "\n".join(code_lines[1:]).strip()
-                if prompt:
-                    sections.append(f"user_prompt:\n{prompt}")
-                continue
+    code_output = []
+    for out in cell.get("outputs", []):
+        output_type = out.get("output_type")
+        if output_type == "stream":
+            result = parse_out_type_stream(out)
+        elif output_type == "error":
+            result = parse_out_type_error(out, include_traceback)
+        elif output_type in ("execute_result", "display_data"):
+            result = parse_out_type_data(out, img_dir)
+        else:
+            continue
+        if result: code_output.append(result)
 
-            sections.append(f"user_input_code:\n{cleaned_source}")
+    code_output_text = "\n".join(code_output)
+    if len(code_output_text) == 0:
+        return f"user_code_input:\n{user_code_input}"
 
-            output_parts: list[str] = []
-            img_paths: list[str] = []
-            for output in cell.get("outputs", []):
-                output_type = output.get("output_type")
+    return f"user_code_input:\n{user_code_input}\n\ncode_output:\n{code_output_text}"
 
-                if output_type == "stream":
-                    text = "".join(output.get("text", [])).rstrip("\n")
-                    if text:
-                        output_parts.append(text)
-                elif output_type == "execute_result":
-                    text_plain = output.get("data", {}).get("text/plain")
-                    if text_plain:
-                        output_parts.append("".join(text_plain).rstrip("\n"))
-                    if image_dir is not None:
-                        for path in save_output_images(output, image_dir):
-                            img_paths.append(str(path))
-                elif output_type == "display_data":
-                    if image_dir is not None:
-                        for path in save_output_images(output, image_dir):
-                            img_paths.append(str(path))
-                elif output_type == "error":
-                    traceback = output.get("traceback", [])
-                    if traceback:
-                        clean_tb = ANSI_ESCAPE_RE.sub("", "\n".join(traceback))
-                        output_parts.append(clean_tb)
-                    else:
-                        ename = output.get("ename", "")
-                        evalue = output.get("evalue", "")
-                        output_parts.append(f"{ename}: {evalue}".strip(": "))
+def parse_out_type_stream(out):
+    return "".join(out["text"])
 
-            if output_parts:
-                output_text = "\n".join(output_parts)
-                sections.append(f"code_output:\n{output_text}")
+def parse_out_type_error(out, include_traceback=False):
+    if not include_traceback:
+        return f"{out['ename']}: {out['evalue']}"
 
-            if img_paths:
-                img_text = "\n".join(img_paths)
-                sections.append(f"img_output_path:\n{img_text}")
+    traceback_text = "\n".join(out["traceback"])
 
-    return "\n\n".join(sections)
+    # strip ANSI color codes
+    traceback_text_parsed = re.sub(r'\x1b\[[0-9;]+m', '', traceback_text)
+
+    return traceback_text_parsed
+
+def parse_out_type_data(out, img_dir):
+    if "image/jpeg" in out["data"] or "image/png" in out["data"]:
+        mime_type = "image/png" if "image/png" in out["data"] else "image/jpeg"
+        extension = mime_type.split("/")[-1]
+
+        img_bytes = out["data"][mime_type]
+        file_path = img_dir / f"{uuid.uuid4().hex}.{extension}"
+
+        file_path_resolved = save_image(img_bytes, file_path)
+        return str(file_path_resolved)
+    elif "text/plain" in out["data"]:
+        return "".join(out["data"]["text/plain"])
+    elif "text/html" in out["data"]:
+        return "".join(out["data"]["text/html"])
+
+    return ""
+
+# helper function to save an image
+def save_image(img_bytes, file_path):
+    img_bytes_decoded = base64.b64decode(img_bytes)
+    file_path.write_bytes(img_bytes_decoded)
+    return file_path.resolve()
+
+def is_prompt_cell(cell):
+    cell_content = "".join(cell["source"])
+    return cell_content.startswith(PROMPT_MAGICS)
+
+def parse_prompt_cell(cell):
+    cell_content = "".join(cell["source"])
+    user_prompt = "".join(cell_content.splitlines(keepends=True)[1:])
+    return f"user_prompt:\n{user_prompt}"
+
+def is_next_cell_agent_out(content_json, active_cell_id):
+    "check if the cell immediately after the active cell is of type agent_out"
+
+    cells = content_json["cells"]
+    active_cell = next(cell for cell in cells if cell["id"] == active_cell_id)
+    active_cell_idx = active_cell["index"]
+    next_cell_idx = active_cell_idx + 1
+
+    if next_cell_idx >= len(cells): return (False, None)
+
+    # extract next cell details
+    next_cell = cells[next_cell_idx]
+    next_cell_id = next_cell["id"]
+    next_cell_metadata = next_cell.get("metadata", {})
+    is_agent_out = next_cell_metadata.get("agent_out", False)
+
+    return (is_agent_out, next_cell_id)
