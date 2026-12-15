@@ -864,7 +864,7 @@ wheels = [
 
 [[package]]
 name = "jupyter-chat-interface"
-version = "0.3.1"
+version = "0.3.2"
 source = { editable = "." }
 dependencies = [
     { name = "jupyter-agent-out-cell" },

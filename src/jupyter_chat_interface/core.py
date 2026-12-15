@@ -1,9 +1,15 @@
+import time
+
 from IPython.core.magic import (Magics, magics_class,
                                 cell_magic)
 from IPython.core.magic_arguments import argument, magic_arguments, parse_argstring
 from .jupyter_helpers import *
 from .nbcli_helpers import *
 from .parser import parse_nb_content_json, is_next_cell_agent_out
+
+
+def add_delay(seconds):
+    time.sleep(seconds)
 
 
 @magics_class
@@ -48,6 +54,8 @@ class ChatMagics(Magics):
         self.active_cell_id = info.cell_id
 
     def run_core_logic(self, build_cmd):
+        add_delay(5)
+
         # establish connection and fetch notebook name
         nb_path = connect_and_find_notebook_path(self.active_cell_id)
 
