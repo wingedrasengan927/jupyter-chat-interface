@@ -1,10 +1,28 @@
 from jupyter_server.serverapp import list_running_servers
+import ipykernel
+import re
 from pathlib import Path
 import requests
+from .nbcli_helpers import nb_connect, nb_read_json
 
-def find_jupyter_server(session):
+def connect_and_find_notebook_path(active_cell_id):
+  kernel_id = re.search('kernel-(.*).json', ipykernel.connect.get_connection_file()).group(1)
+
+  server_details = find_jupyter_server(kernel_id)
+
+  if server_details is None:
+    raise ValueError("Jupyter Server Not Found")
+
+  url, token = server_details
+  nb_connect(url, token)
+
+  nb_path = find_jupyter_nb_path(kernel_id, url, token, active_cell_id)
+
+  return nb_path
+  
+
+def find_jupyter_server(kernel_id):
   "A helper function to find the url and token of the active notebook's server"
-  kernel_id = session["kernel"]["id"]
   
   all_running_servers = list_running_servers()
   for srv in all_running_servers:
@@ -34,6 +52,23 @@ def find_jupyter_server(session):
         
   return None
 
-def get_full_nb_path(session):
-  nb_name = session["name"]
-  return str(Path.cwd() / nb_name)
+def find_jupyter_nb_path(kernel_id, url, token, active_cell_id):
+  headers = {'Authorization': f"token {token}"}
+  response = requests.get(f"{url}api/sessions", headers=headers, timeout=2)
+  response.raise_for_status()
+
+  sessions = [
+    session for session in response.json() if (
+      session["type"] == "notebook" and session["kernel"].get("id", "") == kernel_id
+      )
+  ]
+
+  def nb_contains_active_cell(nb_path):
+    content_json = nb_read_json(nb_path)
+    all_cell_ids = {cell["id"] for cell in content_json["cells"]}
+    return active_cell_id in all_cell_ids
+
+  active_session = [session for session in sessions if nb_contains_active_cell(session["path"])]
+
+  return next(iter(active_session))["path"]
+
